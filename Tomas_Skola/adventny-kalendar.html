@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Adventný kalendár</title>
+<style>
+:root{--bg:#14392f;--bg2:#0d261f;--door:#a8232f;--door2:#7e1822;--gold:#f0c869;--cream:#fbf3e2;--ink:#2a1a14;--lock:#2b5246;--text:#fbf3e2;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f2d25;--bg2:#091c17;--lock:#21423a}}
+:root[data-theme="dark"]{--bg:#0f2d25;--bg2:#091c17;--lock:#21423a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;color:var(--text);background:var(--bg2);
+background-image:radial-gradient(circle at 20% 10%,#ffffff22 0 2px,transparent 3px),radial-gradient(circle at 80% 30%,#ffffff22 0 2px,transparent 3px),radial-gradient(circle at 50% 60%,#ffffff1a 0 2px,transparent 3px),linear-gradient(var(--bg),var(--bg2));
+background-size:90px 90px,130px 130px,110px 110px,100% 100%;
+font-family:Georgia,"Times New Roman",serif}
+main{max-width:480px;margin:0 auto;padding:22px 16px 40px}
+h1{font-size:30px;line-height:1.15;margin:6px 0 6px;text-align:center;color:var(--gold);font-weight:700}
+.sub{text-align:center;margin:0 0 20px;font-size:16px;line-height:1.4;opacity:.9}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.door{aspect-ratio:1;border:0;border-radius:12px;font:700 24px Georgia,serif;color:var(--cream);
+background:linear-gradient(145deg,var(--door),var(--door2));border:2px solid var(--gold);box-shadow:0 3px 0 #0006;cursor:pointer;position:relative}
+.door.locked{background:var(--lock);border-color:#ffffff22;color:#fbf3e266;box-shadow:none;cursor:default}
+.door.open{background:var(--cream);color:var(--door2);border-color:var(--gold)}
+.door.today{animation:pulse 1.8s ease-in-out infinite}
+.door.open::after{content:"✓";position:absolute;right:6px;bottom:2px;font-size:12px}
+@keyframes pulse{50%{box-shadow:0 0 0 5px #f0c86966,0 3px 0 #0006}}
+@media (prefers-reduced-motion:reduce){.door.today{animation:none}}
+.note{text-align:center;font-size:15px;margin-top:20px;opacity:.85;line-height:1.4}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
+.modal.on{display:flex}
+.card{background:var(--cream);color:var(--ink);border-radius:18px;padding:28px 22px 22px;max-width:360px;width:100%;text-align:center;border:3px solid var(--gold);animation:pop .35s ease}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.card .d{color:var(--door);font-size:15px;margin-bottom:10px}
+.card .big{font-size:44px;margin-bottom:6px}
+.card p{font-size:22px;line-height:1.35;margin:0 0 20px}
+.card button{background:var(--door);color:var(--cream);border:0;border-radius:24px;padding:12px 30px;font:700 17px Georgia,serif;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h1>🎄 Adventný kalendár</h1>
+<p class="sub" id="sub"></p>
+<div class="grid" id="grid"></div>
+<p class="note" id="note"></p>
+</main>
+<div class="modal" id="modal"><div class="card"><div class="big">🎁</div><div class="d" id="md"></div><p id="mt"></p><button id="close">Zavrieť</button></div></div>
+<script>
+var Q=[
+"Dnes ti to veľmi pristane. Pokojne to nikomu nehovor, ale je to pravda.",
+"Máš najkrajší úsmev, aký poznám. Dnes sa usmej aspoň raz, nech ho vidím.",
+"Dnes ti veľmi pekne vynikajú oči. Skús si to všimnúť v zrkadle.",
+"Si človek, pri ktorom sa cítim doma.",
+"Dnes si krásne oblečená. Aj keď si vo veľkom svetri.",
+"Tvoj smiech je moja obľúbená zvuková kulisa.",
+"Si šikovnejšia, než si myslíš. Fakt.",
+"Keď si pri mne, aj obyčajný utorok je výnimočný.",
+"Máš krásne vlasy. Dnes obzvlášť.",
+"Som vďačný za každý deň, ktorý s tebou môžem tráviť.",
+"Si moja obľúbená osoba na celom svete.",
+"Máš v sebe dobrotu, ktorá robí svet lepším.",
+"Dnes vyzeráš skvelo. A zajtra tiež, tak sa nemusíš stresovať.",
+"Tvoje objatia sú najlepšia liečba na zlý deň.",
+"Si krásna zvonku aj zvnútra.",
+"Ďakujem ti, že ma vieš rozosmiať aj vtedy, keď sa mi nechce.",
+"Zvládaš toho oveľa viac, než si priznávaš. Som na teba hrdý.",
+"Máš krásne ruky. Rád ich držím.",
+"Pri tebe sa cítim šťastný. Len aby si vedela.",
+"Dnes si zaslúžiš odpočinok, čaj a niečo sladké.",
+"Si dôvod, prečo sa teším na každý ďalší deň.",
+"Tvoj hlas ma upokojí aj vtedy, keď je všetko naopak.",
+"Si jedinečná a nikto sa ti nevyrovná.",
+"Najkrajší darček tohto roka si ty. Šťastné a veselé Vianoce, láska moja! ❤️"
+];
+var KEY="advent-otvorene";
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
+function save(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
+var now=new Date(),m=now.getMonth(),dd=now.getDate();
+var today=(m===11)?dd:(m<11?0:99);
+var opened=load();
+var grid=document.getElementById("grid"),sub=document.getElementById("sub"),note=document.getElementById("note");
+if(today===0){sub.textContent="Prvé okienko sa otvorí 1. decembra. Ešte chvíľku vydrž.";}
+else if(today>24){sub.textContent="Všetky okienka sú za nami. Môžeš si prečítať tie, ktoré si otvorila.";}
+else if(today===24){sub.textContent="Dnes je Štedrý deň. Otvor posledné okienko.";}
+else{sub.textContent="Každý deň sa dá otvoriť jedno okienko. Dnes je "+today+". decembra.";}
+function render(){
+grid.innerHTML="";
+for(var i=1;i<=24;i++){
+var b=document.createElement("button");b.className="door";b.textContent=i;
+var isOpen=opened.indexOf(i)>-1;
+if(isOpen)b.className+=" open";
+else if(i===today)b.className+=" today";
+else b.className+=" locked";
+b.setAttribute("aria-label","Okienko "+i+(isOpen?", otvorené":i===today?", dnešné":", zatvorené"));
+(function(n,o){b.onclick=function(){
+if(o||n===today){show(n)}
+else if(n>today){note.textContent="Okienko "+n+" sa dá otvoriť až "+n+". decembra."}
+else{note.textContent="Toto okienko ostalo zatvorené. Otvárať sa dá len dnešné."}
+}})(i,isOpen);
+grid.appendChild(b);}
+}
+function show(n){
+if(opened.indexOf(n)<0){opened.push(n);save(opened);}
+document.getElementById("md").textContent=n+". december";
+document.getElementById("mt").textContent=Q[n-1];
+document.getElementById("modal").className="modal on";
+render();
+}
+document.getElementById("close").onclick=function(){document.getElementById("modal").className="modal"};
+document.getElementById("modal").onclick=function(e){if(e.target===this)this.className="modal"};
+render();
+</script>
+</body>
+</html>
