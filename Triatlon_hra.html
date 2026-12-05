@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Triatlon: dotiahneš to do cieľa?</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+:root{--bg:#eef3f6;--panel:#fff;--ink:#14242f;--mute:#566975;--line:#cfdbe2;--swim:#0f93b8;--bike:#c9820f;--run:#d4503b;--bad:#c0322a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a24;--panel:#162634;--ink:#e8f0f5;--mute:#9db1be;--line:#27404f;--swim:#3cc2e6;--bike:#f0b04a;--run:#f27a63;--bad:#ff6b5e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1a24;--panel:#162634;--ink:#e8f0f5;--mute:#9db1be;--line:#27404f;--swim:#3cc2e6;--bike:#f0b04a;--run:#f27a63;--bad:#ff6b5e;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Barlow,system-ui,"Segoe UI",Arial,sans-serif}
+#app{max-width:640px;margin:0 auto;padding:16px 14px 28px;--acc:var(--swim)}
+h1,.num{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-weight:700;letter-spacing:.01em}
+h1{font-size:44px;line-height:1;margin:8px 0 6px}
+h2{font:600 20px/1.2 "Barlow Condensed","Arial Narrow",Arial,sans-serif;margin:0 0 8px}
+p{margin:0 0 10px}
+.mute{color:var(--mute)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.meters{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.ml{display:flex;justify-content:space-between;align-items:baseline;font-size:14px}
+.ml b{font:700 22px/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:4px}
+.bar.bad i{background:var(--bad)}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .35s}}
+.stats{display:flex;justify-content:space-between;gap:12px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.stats .num{font-size:26px;line-height:1}
+.track{display:flex;gap:2px;margin-top:12px}
+.track span{flex:1;height:10px;border-radius:2px;opacity:.28}
+.track span.d{opacity:1}
+.track span.c{opacity:1;outline:2px solid var(--ink);outline-offset:1px}
+.scene{border-left:6px solid var(--acc)}
+.entry{padding:10px 0;border-top:1px solid var(--line)}
+.entry:first-child{border-top:0;padding-top:0}
+.entry b{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-size:18px}
+.entry p{margin:2px 0 0}
+.log{max-height:42vh;overflow-y:auto}
+button{font:500 16px/1.3 Barlow,system-ui,Arial,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:8px;padding:10px 12px;text-align:left;cursor:pointer;width:100%}
+button:hover:not(:disabled){background:var(--bg)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button small{display:block;color:var(--mute);font-size:13px}
+.grid{display:grid;gap:8px}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:520px){.meters,.g3,.g2{grid-template-columns:1fr}.meters{gap:8px}}
+.sel{background:var(--bg);border-color:var(--ink)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:40px;height:40px;text-align:center;padding:0;border-left-width:1px}
+.qty .num{font-size:24px;min-width:22px;text-align:center}
+ol{margin:6px 0 0;padding-left:22px}
+.bigtime{font-size:56px;line-height:1}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const R={sprint:{n:"Šprint",d:[.75,20,5],s:[2,4,3]},olymp:{n:"Olympijský",d:[1.5,40,10],s:[2,5,4]},half:{n:"Half-Ironman",d:[1.9,90,21.1],s:[3,6,5]}};
+const D=[
+{n:"Plávanie",ic:"🏊",c:"--swim",spd:3,fm:.6,hm:.5,pace:["Pokojne na kraji","Stredom pelotónu","Do práčky"]},
+{n:"Bicykel",ic:"🚴",c:"--bike",spd:28,fm:1,hm:1,pace:["Z2 pohoda","Z3/Z4 tempovka","Z5 hranica"]},
+{n:"Beh",ic:"🏃",c:"--run",spd:10.5,fm:1.3,hm:1,pace:["Pohoda","Tempo","Na doraz"]}];
+const P=[{t:.93,e:.32,h:.28,f:.12},{t:1,e:.5,h:.35,f:.2},{t:1.12,e:.85,h:.5,f:.42}];
+const HINT=["šetrí sily","vyvážené","rýchlo, ale draho"];
+const IT={gel:{n:"Gél",e:25,h:-3,w:1,i:"🧪",d:"+25 energia"},bar:{n:"Horalka",e:30,h:-10,w:1,i:"🍫",d:"+30 energia, -10 hydratácia"},iso:{n:"Ionťák",e:8,h:30,w:1,i:"🥤",d:"+30 hydratácia, +8 energia"},tube:{n:"Náhradná duša",w:2,i:"🛞",d:"zachráni ťa pri defekte"}};
+const SLOTS=7;
+const FL=[["Držíš pohodové tempo a nohy ti ďakujú.","Ideš v pokoji a dych máš pod kontrolou."],["Ideš vyrovnane, presne podľa plánu.","Stabilné tempo, rytmus sedí."],["Tlačíš na hranicu a srdce ti bije v krku.","Ideš naplno, ale účet za to ešte príde."]];
+const EV=[
+[{txt:"Zamlžili sa ti okuliare a stratil si orientáciu. +1 min.",x:1},{txt:"Prehltol si vodu a rozkašľal sa. Únava +5.",f:5,x:.5},{txt:"Zablúdil si mimo bójky. +2 min.",x:2}],
+[{tube:1},{txt:"Spadla ti reťaz. +2 min.",x:2},{txt:"Začal fúkať silný protivietor a v stehnách cítiš prvé zášklby.",m:.15,f:4},{txt:"Dlhý zjazd so závetrím. Ušetril si čas a nohy si oddýchli.",m:-.08,f:-5}],
+[{txt:"Žalúdok sa ti vzbúril. +2 min.",x:2,e:-8},{txt:"Prišla kríza. Nohy ťažknú a hlava káže zastať.",f:12,e:-6},{txt:"Diváci ťa vyniesli do druhého dychu! Únava -10.",f:-10},{txt:"Predbehol ťa chlapík v kostýme banána. Aspoň je veselo. +1 min.",x:1}]];
+let G=null,sel="olymp",pack={gel:1,bar:1,iso:1,tube:1},best=[];
+const app=document.getElementById("app");
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const mins=t=>Math.round(t);
+const fmt=t=>{const m=mins(t);return Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")+" min"};
+const dist=(v,sw)=>sw?Math.round(v*1000)+" m":v.toFixed(1).replace(".",",")+" km";
+const used=()=>Object.keys(pack).reduce((a,k)=>a+pack[k]*IT[k].w,0);
+
+function start(){
+ const r=R[sel],segs=[];
+ for(let k=0;k<3;k++)for(let i=0;i<r.s[k];i++)segs.push({disc:k,i,n:r.s[k],dist:r.d[k]/r.s[k]});
+ G={r:sel,segs,idx:0,t:0,e:100,h:100,f:0,km:0,items:{...pack},bonk:false,eaten:0,log:[],done:null,note:"",rank:0};
+ render();
+}
+function eat(k){
+ if(!G||G.done||G.segs[G.idx].disc===0||!G.items[k]||k==="tube")return;
+ const it=IT[k];G.items[k]--;G.e=Math.min(100,G.e+it.e);G.h=Math.max(0,Math.min(100,G.h+it.h));G.eaten++;
+ G.note=it.n+" je v sebe. "+(G.eaten>=3?"Pozor, žalúdok toho naraz veľa nezvládne.":"");
+ render();
+}
+function finish(){
+ G.done={ok:true};
+ try{
+  const key="tri:"+G.r;let a=JSON.parse(localStorage.getItem(key)||"[]");
+  a.push(G.t);a.sort((x,y)=>x-y);a=a.slice(0,5);
+  G.rank=a.indexOf(G.t)+1;best=a;localStorage.setItem(key,JSON.stringify(a));
+ }catch(e){best=[G.t];G.rank=1}
+}
+function step(p){
+ if(!G||G.done)return;
+ const s=G.segs[G.idx],d=D[s.disc],q=P[p],o=[];
+ const h=d.ic+" "+d.n+", "+dist((s.i+1)*s.dist,s.disc===0);
+ const stop=t=>{o.push(t);G.log.unshift({h,o});G.done={ok:false};G.note="";render()};
+ let dur=s.dist/(d.spd*q.t*(1-G.f/400))*60,x=0,m=0,f=0,e=0;
+ o.push(pick(FL[p]));
+ let ev=null;
+ if(s.disc===0&&s.i===0&&p===2&&Math.random()<.35)ev={txt:"V práčke ťa niekto kopol a prišiel si o okuliare. +2 min.",x:2,f:4};
+ else if(Math.random()<.45)ev=pick(EV[s.disc]);
+ if(ev){
+  if(ev.tube){
+   if(G.items.tube>0){G.items.tube--;x+=5;o.push("Defekt! Vymenil si dušu a stratil 5 minút.")}
+   else{G.t+=dur;return stop("Defekt a nemáš náhradnú dušu. Preteky pre teba končia.")}
+  }else o.push(ev.txt);
+  x+=ev.x||0;m=ev.m||0;f+=ev.f||0;e+=ev.e||0;
+ }
+ if(G.eaten>=3){x+=3;f+=8;o.push("Naraz si do seba natlačil priveľa jedla a žalúdok protestuje. +3 min.")}
+ G.eaten=0;G.note="";
+ let tm=dur*(1+m)+x;
+ G.e+=e-dur*q.e;G.h-=dur*q.h*d.hm;G.f=Math.max(0,G.f+dur*q.f*d.fm+f);
+ if(G.h<=0||(G.h<25&&Math.random()<.4)){tm+=dur*.2;G.f+=12;o.push("Chytili ťa kŕče v lýtkach. Chýba ti tekutina a minerály, strácaš čas.")}
+ if(G.e<=0){
+  if(G.bonk){G.t+=tm;return stop("Druhý hlaďák. Nemáš už čo spáliť a odstupuješ.")}
+  G.bonk=true;tm+=dur*.7;G.e=15;o.push("Hlaďák! Došiel ti glykogén a každý krok je trápenie. Strácaš veľa času.");
+ }
+ G.h=Math.max(0,Math.min(100,G.h));G.e=Math.min(100,G.e);
+ G.t+=tm;G.km+=s.dist;
+ if(G.f>=100){G.f=100;return stop("Svaly ti vypovedali službu. Odstupuješ.")}
+ o.push("Úsek ti trval "+mins(tm)+" min.");
+ G.log.unshift({h,o});G.idx++;
+ if(G.idx>=G.segs.length)finish();
+ render();
+}
+
+function meter(l,v,bad){return '<div><div class="ml"><span>'+l+'</span><b>'+Math.round(v)+' %</b></div><div class="bar'+(bad?' bad':'')+'"><i style="width:'+v+'%"></i></div></div>'}
+function setup(){
+ let h='<h1>Triatlon</h1><p class="mute">Prežiješ plávanie, bicykel aj beh? Rozdeľ si sily, dopĺňaj palivo a drž sa tempa, ktoré unesieš.</p>';
+ h+='<div class="box"><h2>Vyber si preteky</h2><div class="grid g3">';
+ for(const k in R){const r=R[k];h+='<button data-a="race" data-k="'+k+'" class="'+(k===sel?'sel':'')+'">'+r.n+'<small>'+r.d[0]+' km / '+r.d[1]+' km / '+r.d[2]+' km</small></button>'}
+ h+='</div></div><div class="box"><h2>Nabaľ si vrecko</h2><p class="mute">Obsadené miesta: '+used()+' z '+SLOTS+'. Duša zaberá dve.</p>';
+ for(const k in IT){const it=IT[k];h+='<div class="row"><div>'+it.i+' <b>'+it.n+'</b><small class="mute" style="display:block">'+it.d+'</small></div><div class="qty"><button data-a="pk" data-k="'+k+'" data-v="-1" aria-label="Menej: '+it.n+'"'+(pack[k]?'':' disabled')+'>-</button><span class="num">'+pack[k]+'</span><button data-a="pk" data-k="'+k+'" data-v="1" aria-label="Viac: '+it.n+'"'+(used()+it.w>SLOTS?' disabled':'')+'>+</button></div></div>'}
+ return h+'</div><button data-a="start"><b>Na štart</b></button>';
+}
+function game(){
+ const s=G.segs[Math.min(G.idx,G.segs.length-1)],d=D[s.disc],tot=R[G.r].d.reduce((a,b)=>a+b,0);
+ let h='<div class="box"><div class="meters">'+meter("Energia",G.e,G.e<25)+meter("Hydratácia",G.h,G.h<25)+meter("Únava",G.f,G.f>75)+'</div>';
+ h+='<div class="stats"><div><div class="num">'+fmt(G.t)+'</div><span class="mute">čas</span></div><div style="text-align:right"><div class="num">'+G.km.toFixed(1).replace(".",",")+' / '+tot.toFixed(1).replace(".",",")+' km</div><span class="mute">prejdené</span></div></div><div class="track" aria-hidden="true">';
+ G.segs.forEach((g,i)=>{h+='<span style="background:var('+D[g.disc].c+')" class="'+(i<G.idx?'d':i===G.idx&&!G.done?'c':'')+'"></span>'});
+ h+='</div></div>';
+ if(!G.done)h+='<div class="box scene"><h2>'+d.ic+' '+d.n+', úsek '+(s.i+1)+' z '+s.n+'</h2><p>Pred tebou je '+dist(s.dist,s.disc===0)+'. Zvoľ tempo'+(s.disc?' a podľa potreby doplň palivo':'')+'.</p>'+(G.note?'<p class="mute">'+G.note+'</p>':'')+'</div>';
+ h+='<div class="box"><h2>Denník pretekov</h2><div class="log" aria-live="polite">';
+ G.log.forEach(l=>{h+='<div class="entry"><b>'+l.h+'</b>'+l.o.map(t=>'<p>'+t+'</p>').join('')+'</div>'});
+ if(!G.log.length)h+='<p class="mute">Štartovací výstrel zaznel. Čakáš na prvé rozhodnutie.</p>';
+ h+='</div></div>';
+ if(G.done){
+  h+='<div class="box scene"><h2>'+(G.done.ok?'V cieli!':'Koniec pretekov')+'</h2>';
+  if(G.done.ok){h+='<div class="num bigtime">'+fmt(G.t)+'</div><p>'+(G.rank===1?'Je to tvoj najlepší čas.':'Poradie medzi tvojimi časmi: '+G.rank+'.')+'</p><h2>Najlepšie časy ('+R[G.r].n+')</h2><ol>'+best.map(t=>'<li>'+fmt(t)+'</li>').join('')+'</ol>'}
+  else h+='<p>Odstúpil si po '+fmt(G.t)+' a '+G.km.toFixed(1).replace(".",",")+' km.</p>';
+  h+='</div><button data-a="again"><b>Skúsiť znova</b></button>';
+ }else{
+  h+='<div class="box"><h2>Tempo</h2><div class="grid g3">';
+  const last=s.disc===2&&s.i===s.n-1;
+  for(let p=0;p<3;p++){let lb=d.pace[p];if(last&&p===2)lb="Zrýchliť na cieľovej rovinke";if(last&&p===0)lb="Dobehnúť v pohode";h+='<button data-a="step" data-p="'+p+'">'+lb+'<small>'+HINT[p]+'</small></button>'}
+  h+='</div></div><div class="box"><h2>Vrecko</h2>'+(s.disc===0?'<p class="mute">Počas plávania sa jesť nedá.</p>':'')+'<div class="grid g2">';
+  for(const k of["gel","bar","iso"]){const it=IT[k];h+='<button data-a="eat" data-k="'+k+'"'+(s.disc===0||!G.items[k]?' disabled':'')+'>'+it.i+' '+it.n+' ('+G.items[k]+'x)<small>'+it.d+'</small></button>'}
+  h+='</div><p class="mute" style="margin:10px 0 0">'+IT.tube.i+' Náhradná duša: '+G.items.tube+'x</p></div>';
+ }
+ return h;
+}
+function render(){
+ if(G&&G.segs){const s=G.segs[Math.min(G.idx,G.segs.length-1)];app.style.setProperty("--acc","var("+D[s.disc].c+")")}
+ else app.style.setProperty("--acc","var(--swim)");
+ app.innerHTML=G?game():setup();
+}
+document.addEventListener("click",ev=>{
+ const b=ev.target.closest("[data-a]");if(!b||b.disabled)return;
+ const a=b.dataset.a,k=b.dataset.k;
+ if(a==="race"){sel=k;render()}
+ else if(a==="pk"){const v=+b.dataset.v;if(v>0&&used()+IT[k].w>SLOTS)return;pack[k]=Math.max(0,pack[k]+v);render()}
+ else if(a==="start")start();
+ else if(a==="step")step(+b.dataset.p);
+ else if(a==="eat")eat(k);
+ else if(a==="again"){G=null;render();window.scrollTo(0,0)}
+});
+render();
+</script>
+</body>
+</html>
